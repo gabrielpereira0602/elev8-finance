@@ -111,7 +111,7 @@ final class App
             if (!is_string($password) || strlen($password) > 200) {
                 throw new HttpError(422, 'missing_field', 'Informe a senha.');
             }
-            $email = $this->users->acceptInvite((string) ($b['token'] ?? ''), $password, Validate::str($b, 'name', 80));
+            $email = $this->users->acceptInvite((string) ($b['token'] ?? ''), $password, Validate::str($b, 'name', 80), Validate::str($b, 'email', 190));
             $s = $this->auth->login($email, $password, $ip, Validate::str($b, 'device', 120));
             $out['cookies'][] = $this->cookie($s['token'], Auth::SESSION_DAYS * 86400);
             return [201, ['csrf_token' => $s['csrf'], 'user' => $this->users->me($s['user_id'])]];

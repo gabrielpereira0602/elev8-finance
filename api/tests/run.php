@@ -325,6 +325,27 @@ test('convite: a pessoa escolhe a própria senha, uma vez só', function () use 
     eq($app->handle('POST', '/api/auth/accept-invite', [], json_encode(['token' => $tok2, 'password' => 'senha-forte-123']), $h, [], '2.2.2.2')['status'], 410, 'expira em 24h');
 });
 
+test('convite aberto: a pessoa informa o próprio e-mail', function () use ($app) {
+    Clock::freeze('2026-12-01 09:00');
+    $h = ['content-type' => 'application/json', 'origin' => 'https://finance.test'];
+    $post = fn (array $b) => $app->handle('POST', '/api/auth/accept-invite', [], json_encode($b), $h, [], '3.3.3.3');
+    $tok = $app->users->invite(null);
+    eq($post(['token' => $tok, 'password' => 'senha-forte-123'])['status'], 422, 'sem e-mail recusado');
+    eq($post(['token' => $tok, 'email' => 'nao-e-email', 'password' => 'senha-forte-123'])['status'], 422, 'e-mail inválido recusado');
+    $taken = 'dono-' . bin2hex(random_bytes(3)) . '@teste.com';
+    $app->users->create($taken, 'senha-forte-123');
+    eq($post(['token' => $tok, 'email' => $taken, 'password' => 'senha-forte-123'])['status'], 409, 'e-mail já usado recusado');
+    $mine = 'Socio-' . bin2hex(random_bytes(3)) . '@Teste.com';
+    $r = $post(['token' => $tok, 'email' => $mine, 'password' => 'senha-forte-123', 'name' => 'Sócio']);
+    eq($r['status'], 201, 'conta criada com o e-mail informado');
+    eq($r['body']['user']['email'] ?? null, mb_strtolower($mine), 'e-mail guardado em minúsculas');
+    eq($post(['token' => $tok, 'email' => 'x' . $mine, 'password' => 'senha-forte-123'])['status'], 410, 'convite aberto também é de uso único');
+    $fixed = 'fixo-' . bin2hex(random_bytes(3)) . '@teste.com';
+    $tok2 = $app->users->invite($fixed);
+    eq($post(['token' => $tok2, 'email' => 'outro-' . $fixed, 'password' => 'senha-forte-123'])['status'], 422, 'convite com e-mail não aceita outro');
+    eq($post(['token' => $tok2, 'email' => strtoupper($fixed), 'password' => 'senha-forte-123'])['status'], 201, 'mesmo e-mail com maiúsculas vale');
+});
+
 test('auditoria nunca guarda valores nem textos', function () use ($app) {
     $cols = array_column($app->db->all('SHOW COLUMNS FROM audit_log'), 'Field');
     eq($cols, ['id', 'user_id', 'action', 'entity', 'entity_id', 'created_at'], 'só ação e identificadores');

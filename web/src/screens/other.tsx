@@ -36,6 +36,7 @@ export function Login() {
 // ---------------------------------------------------------------- Convite (a pessoa escolhe a própria senha)
 export function Convite({ token }: { token: string }) {
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,14 +45,15 @@ export function Convite({ token }: { token: string }) {
     e.preventDefault();
     if (pw !== pw2) return setMsg('As duas senhas não são iguais.');
     setBusy(true); setMsg('');
-    try { await acceptInvite(token, pw, name); location.hash = '#/inicio'; } catch (x) { setMsg(x instanceof Error ? x.message : 'Não foi possível criar a conta.'); } finally { setBusy(false); }
+    try { await acceptInvite(token, pw, name, email); location.hash = '#/inicio'; } catch (x) { setMsg(x instanceof Error ? x.message : 'Não foi possível criar a conta.'); } finally { setBusy(false); }
   }
   return (
     <main class="center">
       <img src="/icons/elev8-finance-vertical-escuro.svg" alt="elev8 finance" style={{ height: '150px', alignSelf: 'center' }} />
-      <div><h1 class="mid" style={{ margin: '0px' }}>Bem-vindo ao beta</h1><span class="dim">Escolha sua senha. Só você vai saber qual é.</span></div>
+      <div><h1 class="mid" style={{ margin: '0px' }}>Bem-vindo ao beta</h1><span class="dim">Crie seu acesso. A senha é sua: só você vai saber qual é.</span></div>
       <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <label class="f">Como quer ser chamado<input class="input" autoComplete="given-name" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} /></label>
+        <label class="f">Seu e-mail (vai ser o seu login)<input class="input" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
         <label class="f">Senha (mínimo 10 caracteres)<input class="input" type="password" autoComplete="new-password" minLength={10} required value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} /></label>
         <label class="f">Repita a senha<input class="input" type="password" autoComplete="new-password" minLength={10} required value={pw2} onInput={(e) => setPw2((e.target as HTMLInputElement).value)} /></label>
         {msg && <div class="banner err" role="alert">{msg}</div>}
