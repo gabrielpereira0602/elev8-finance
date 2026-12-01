@@ -1,6 +1,6 @@
 // elev8 finance service worker.
 // Caches ONLY the app files. Financial data (/api/*) always goes to the network and is never stored by the worker.
-const VERSION = 'e8f-mx4npip9';
+const VERSION = 'e8f-mx4oidw7';
 const SHELL = ['/', '/index.html', '/offline.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/simbolo-azul.svg', '/fonts/outfit-700.woff2', '/fonts/outfit-600.woff2'];
 
 self.addEventListener('install', (e) => {
