@@ -86,37 +86,42 @@ final class Crypto
     public function __construct(string $base64Key)
     {
         $raw = base64_decode($base64Key, true);
-        if ($raw === false || strlen($raw) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
+        if ($raw === false || strlen($raw) !== 32) {
             throw new \RuntimeException('Invalid encryption key: expected 32 bytes, base64.');
         }
-        $this->key = $raw;
-        $this->hmacKey = sodium_crypto_generichash('hmac', $raw, 32);
+        // Separate subkeys for encryption and lookups, derived from the one stored key.
+        $this->key = hash_hmac('sha256', 'elev8-finance:enc', $raw, true);
+        $this->hmacKey = hash_hmac('sha256', 'elev8-finance:hmac', $raw, true);
     }
 
+    /** AES-256-GCM (OpenSSL, available on shared hosting): 12-byte IV | 16-byte tag | ciphertext. */
     public function encrypt(?string $plain): ?string
     {
         if ($plain === null || $plain === '') {
             return null;
         }
-        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        return $nonce . sodium_crypto_secretbox($plain, $nonce, $this->key);
+        $iv = random_bytes(12);
+        $tag = '';
+        $ct = openssl_encrypt($plain, 'aes-256-gcm', $this->key, OPENSSL_RAW_DATA, $iv, $tag, '', 16);
+        if ($ct === false) {
+            throw new \RuntimeException('encryption failed');
+        }
+        return $iv . $tag . $ct;
     }
 
     public function decrypt(?string $blob): ?string
     {
-        if ($blob === null || $blob === '') {
+        if ($blob === null || strlen($blob) < 29) {
             return null;
         }
-        $nonce = substr($blob, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        $box = substr($blob, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        $plain = sodium_crypto_secretbox_open($box, $nonce, $this->key);
+        $plain = openssl_decrypt(substr($blob, 28), 'aes-256-gcm', $this->key, OPENSSL_RAW_DATA, substr($blob, 0, 12), substr($blob, 12, 16));
         return $plain === false ? null : $plain;
     }
 
     /** Stable keyed hash, used to recognise a merchant without storing its name. */
     public function keyed(string $value): string
     {
-        return bin2hex(sodium_crypto_generichash($value, $this->hmacKey, 32));
+        return hash_hmac('sha256', $value, $this->hmacKey);
     }
 }
 

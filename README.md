@@ -29,7 +29,7 @@ finance-private/   → FORA do public_html: config.php com senhas e chaves (nunc
 | "Saiu" conta só gastos; transferência, pagamento de fatura e investimento nunca inflam | `Metrics::summary` |
 | Rascunho e cancelado nunca contam | `Ledger::COUNTED` |
 | Toda consulta filtra pelo usuário logado; id de outra pessoa = "não encontrado" | todas as classes |
-| Descrição, estabelecimento, observação e tags cifrados no banco (libsodium) | `Crypto` |
+| Descrição, estabelecimento, observação e tags cifrados no banco (AES-256-GCM) | `Crypto` |
 | Auditoria só com ação e identificadores, nunca valores ou textos | `Audit` |
 | Escritas exigem cookie de sessão + token CSRF + origem do app | `App::route` |
 | Login: argon2id, 5 erros bloqueiam 15 min, IP e e-mail guardados só como hash | `Auth` |

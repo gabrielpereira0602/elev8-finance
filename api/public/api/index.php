@@ -1,15 +1,24 @@
 <?php
 declare(strict_types=1);
 
-// Front controller for /api/*. Secrets live OUTSIDE public_html (see README: finance-private/config.php).
+// Front controller for /api/*.
+// Layouts supported:
+//   repo:       api/public/api/index.php      → code in api/,           config in ../finance-private/config.php (or FINANCE_CONFIG)
+//   production: public_html/api/index.php     → code in public_html/_app (web access denied), config in ../finance-private/config.php,
+//               i.e. next to public_html, never inside it.
 use Elev8\Finance\App;
 use Elev8\Finance\Db;
 
-// Repo layout: api/public/api/index.php. Server layout: public_html/api/index.php with the code in ../app.
-$root = is_dir(dirname(__DIR__, 2) . '/app') ? dirname(__DIR__, 2) . '/app' : dirname(__DIR__, 2);
+if (is_dir(dirname(__DIR__) . '/_app')) {
+    $root = dirname(__DIR__) . '/_app';
+    $defaultConfig = dirname(__DIR__, 2) . '/finance-private/config.php';
+} else {
+    $root = dirname(__DIR__, 2);
+    $defaultConfig = dirname($root) . '/finance-private/config.php';
+}
 require $root . '/vendor/autoload.php';
 
-$configPath = getenv('FINANCE_CONFIG') ?: dirname($root) . '/finance-private/config.php';
+$configPath = getenv('FINANCE_CONFIG') ?: $defaultConfig;
 if (!is_file($configPath)) {
     http_response_code(503);
     header('Content-Type: application/json');

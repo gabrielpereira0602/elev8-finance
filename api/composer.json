@@ -6,7 +6,7 @@
   "require": {
     "php": ">=8.2",
     "ext-pdo": "*",
-    "ext-sodium": "*",
+    "ext-openssl": "*",
     "ext-mbstring": "*"
   },
   "autoload": {
