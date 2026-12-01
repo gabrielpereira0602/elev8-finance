@@ -36,6 +36,10 @@ await clickText('Continuar');
 await shot(page, '04-instalar');
 await clickText('Começar');
 await wait(800);
+await shot(page, '04b-como-usar');
+if (!(await page.evaluate(() => location.hash === '#/como-usar'))) throw new Error('Começar deveria abrir o tutorial');
+await page.goto(B + '/#/inicio', { waitUntil: 'networkidle0' });
+await wait(500);
 await shot(page, '05-inicio-vazio');
 // income by phrase
 await page.goto(B + '/#/lancar', { waitUntil: 'networkidle0' });

@@ -4,6 +4,7 @@ import './styles.css';
 import { accounts, boot, onboarding, privateMode, toast, useSignalsAll, user } from './store';
 import { Lancar } from './screens/lancar';
 import { Analises, Inicio } from './screens/home';
+import { Tutorial } from './screens/tutorial';
 import { Ajustes, Aprender, Cartoes, Convite, Categorias, Excluir, Instalar, Lancamento, Lancamentos, Login, Orcamento, Principio, Sessoes } from './screens/other';
 
 function useRoute() {
@@ -34,8 +35,9 @@ function App() {
     case 'aprender': screen = b ? <Principio id={b} /> : <Aprender />; break;
     case 'lancamentos': screen = <Lancamentos params={params} />; break;
     case 'lancamento': screen = <Lancamento id={b} />; break;
+    case 'como-usar': screen = <Tutorial back="#/inicio" />; break;
     case 'ajustes':
-      screen = b === 'cartoes' ? <Cartoes /> : b === 'categorias' ? <Categorias /> : b === 'orcamento' ? <Orcamento /> : b === 'instalar' ? <Instalar params={params} />
+      screen = b === 'como-usar' ? <Tutorial /> : b === 'cartoes' ? <Cartoes /> : b === 'categorias' ? <Categorias /> : b === 'orcamento' ? <Orcamento /> : b === 'instalar' ? <Instalar params={params} />
         : b === 'sessoes' ? <Sessoes /> : b === 'excluir' ? <Excluir /> : <Ajustes />;
       break;
     default: screen = <Inicio />;

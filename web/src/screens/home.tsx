@@ -56,6 +56,7 @@ export function Inicio() {
             <span class="dim">Lance o que entrou (salário, freela) e o primeiro gasto. O painel se monta sozinho.</span>
             <a class="btn" href="#/lancar?tipo=income">Lançar o que entrou</a>
             <a class="btn ghost" href="#/lancar">Lançar um gasto</a>
+            <a class="btn link" href="#/como-usar">Primeira vez? Veja como usar</a>
           </div>
         ) : (
           <>

@@ -190,6 +190,7 @@ export function Ajustes() {
       <Top sub="Ajustes" />
       <main class="screen">
         <section class="card" style={{ gap: '0px' }}>
+          {row('#/ajustes/como-usar', 'Como usar o app', 'Passo a passo simples, com exemplos')}
           {row('#/ajustes/cartoes', 'Cartões e contas', accounts.value.map((a) => a.name).join(', ') || 'Cadastre seus cartões')}
           {row('#/ajustes/categorias', 'Categorias', `${categories.value.length} categorias · editar, ordenar, arquivar`)}
           {row('#/ajustes/orcamento', 'Orçamento do mês', 'Usado quando não há entrada lançada')}
@@ -386,7 +387,7 @@ export function Instalar({ params }: { params: URLSearchParams }) {
           {step(4, 'Dê o nome “Lançar gasto”', 'Depois é só dizer: “E aí Siri, lançar gasto”. O app abre com o rascunho pronto.')}
         </section>
         <div class="banner info" style={{ cursor: 'default' }}><span>No iPhone, notificações só funcionam com o app instalado na tela inicial e com a sua permissão. Elas chegam em dezembro.</span></div>
-        {onboarding && <a class="btn" href="#/inicio" onClick={finishOnboarding}>Começar</a>}
+        {onboarding && <a class="btn" href="#/como-usar" onClick={finishOnboarding}>Começar</a>}
       </main>
       {!onboarding && <Tabbar active="ajustes" />}
     </>
