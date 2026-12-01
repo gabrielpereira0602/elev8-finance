@@ -2,7 +2,8 @@
 declare(strict_types=1);
 // Usage: php bin/migrate.php  (reads FINANCE_CONFIG or ../finance-private/config.php)
 require dirname(__DIR__) . '/vendor/autoload.php';
-$config = require (getenv('FINANCE_CONFIG') ?: dirname(__DIR__, 2) . '/finance-private/config.php');
+require __DIR__ . '/_config.php';
+$config = require finance_config_path();
 $db = Elev8\Finance\Db::connect($config['db']);
 $db->pdo->exec('CREATE TABLE IF NOT EXISTS schema_migrations (version VARCHAR(32) PRIMARY KEY, applied_at DATETIME NOT NULL)');
 foreach (glob(dirname(__DIR__) . '/migrations/*.sql') as $file) {

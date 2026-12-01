@@ -3,7 +3,8 @@ declare(strict_types=1);
 // Invite-only beta: accounts are created here, never through a public sign-up page.
 // Usage: php bin/create-user.php email@exemplo.com "Nome"   (password is asked interactively, never in shell history)
 require dirname(__DIR__) . '/vendor/autoload.php';
-$config = require (getenv('FINANCE_CONFIG') ?: dirname(__DIR__, 2) . '/finance-private/config.php');
+require __DIR__ . '/_config.php';
+$config = require finance_config_path();
 [$_, $email, $name] = $argv + [null, null, null];
 if (!$email) {
     fwrite(STDERR, "Uso: php bin/create-user.php email [nome]\n");
