@@ -30,17 +30,18 @@ final class Users
     }
 
     /** Creates a one-time invite and returns the raw token (only its hash is stored). */
-    public function invite(string $email): string
+    /** $email null = open invite: the person types their own e-mail when accepting. */
+    public function invite(?string $email): string
     {
         $token = bin2hex(random_bytes(24));
         $this->db->run('INSERT INTO invites (id, email, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
-            [Id::new(), mb_strtolower(trim($email)), hash('sha256', $token), Clock::sql(Clock::now()->modify('+24 hours')), Clock::sql()]);
+            [Id::new(), $email === null ? null : mb_strtolower(trim($email)), hash('sha256', $token), Clock::sql(Clock::now()->modify('+24 hours')), Clock::sql()]);
         $this->audit->log(null, 'invite_created');
         return $token;
     }
 
     /** Accepts an invite: creates the account with the password the person chose. Returns the email. */
-    public function acceptInvite(string $token, string $password, ?string $name): string
+    public function acceptInvite(string $token, string $password, ?string $name, ?string $email = null): string
     {
         if (preg_match('/^[a-f0-9]{48}$/', $token) !== 1) {
             throw new HttpError(400, 'invalid_invite', 'Convite inválido.');
@@ -49,12 +50,23 @@ final class Users
         if ($inv === null || $inv['used_at'] !== null || new \DateTimeImmutable($inv['expires_at'], Clock::tz()) <= Clock::now()) {
             throw new HttpError(410, 'invite_expired', 'Este convite já foi usado ou expirou. Peça um novo.');
         }
+        $email = $email === null ? null : mb_strtolower(trim($email));
+        if ($inv['email'] !== null && $email !== null && $email !== '' && $email !== $inv['email']) {
+            throw new HttpError(422, 'invite_email_mismatch', 'Este convite foi feito para outro e-mail.');
+        }
+        $final = $inv['email'] ?? $email;
+        if ($final === null || filter_var($final, FILTER_VALIDATE_EMAIL) === false) {
+            throw new HttpError(422, 'invalid_email', 'Informe um e-mail válido.');
+        }
+        if ($this->db->one('SELECT id FROM users WHERE email = ?', [$final]) !== null) {
+            throw new HttpError(409, 'email_taken', 'Já existe uma conta com este e-mail. Use outro ou faça login.');
+        }
         Auth::checkPasswordStrength($password);
-        $this->db->tx(function () use ($inv, $password, $name) {
+        $this->db->tx(function () use ($inv, $password, $name, $final) {
             $this->db->run('UPDATE invites SET used_at = ? WHERE id = ? AND used_at IS NULL', [Clock::sql(), $inv['id']]);
-            $this->create($inv['email'], $password, $name);
+            $this->create($final, $password, $name);
         });
-        return $inv['email'];
+        return $final;
     }
 
     /** @return array<string,mixed> */
