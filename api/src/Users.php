@@ -29,6 +29,34 @@ final class Users
         return $id;
     }
 
+    /** Creates a one-time invite and returns the raw token (only its hash is stored). */
+    public function invite(string $email): string
+    {
+        $token = bin2hex(random_bytes(24));
+        $this->db->run('INSERT INTO invites (id, email, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
+            [Id::new(), mb_strtolower(trim($email)), hash('sha256', $token), Clock::sql(Clock::now()->modify('+24 hours')), Clock::sql()]);
+        $this->audit->log(null, 'invite_created');
+        return $token;
+    }
+
+    /** Accepts an invite: creates the account with the password the person chose. Returns the email. */
+    public function acceptInvite(string $token, string $password, ?string $name): string
+    {
+        if (preg_match('/^[a-f0-9]{48}$/', $token) !== 1) {
+            throw new HttpError(400, 'invalid_invite', 'Convite inválido.');
+        }
+        $inv = $this->db->one('SELECT id, email, expires_at, used_at FROM invites WHERE token_hash = ?', [hash('sha256', $token)]);
+        if ($inv === null || $inv['used_at'] !== null || new \DateTimeImmutable($inv['expires_at'], Clock::tz()) <= Clock::now()) {
+            throw new HttpError(410, 'invite_expired', 'Este convite já foi usado ou expirou. Peça um novo.');
+        }
+        Auth::checkPasswordStrength($password);
+        $this->db->tx(function () use ($inv, $password, $name) {
+            $this->db->run('UPDATE invites SET used_at = ? WHERE id = ? AND used_at IS NULL', [Clock::sql(), $inv['id']]);
+            $this->create($inv['email'], $password, $name);
+        });
+        return $inv['email'];
+    }
+
     /** @return array<string,mixed> */
     public function me(string $userId): array
     {

@@ -105,6 +105,18 @@ final class App
             return [200, ['csrf_token' => $s['csrf'], 'user' => $this->users->me($s['user_id'])]];
         }
 
+        if ($m === 'POST' && $p === '/auth/accept-invite') {
+            $this->checkOrigin($h);
+            $password = $b['password'] ?? null;
+            if (!is_string($password) || strlen($password) > 200) {
+                throw new HttpError(422, 'missing_field', 'Informe a senha.');
+            }
+            $email = $this->users->acceptInvite((string) ($b['token'] ?? ''), $password, Validate::str($b, 'name', 80));
+            $s = $this->auth->login($email, $password, $ip, Validate::str($b, 'device', 120));
+            $out['cookies'][] = $this->cookie($s['token'], Auth::SESSION_DAYS * 86400);
+            return [201, ['csrf_token' => $s['csrf'], 'user' => $this->users->me($s['user_id'])]];
+        }
+
         $session = $this->auth->resolve($c[Auth::COOKIE] ?? null);
         if ($session === null) {
             throw new HttpError(401, 'unauthenticated', 'Faça login para continuar.');

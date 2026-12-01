@@ -58,7 +58,7 @@ foreach ($db->all('SHOW TABLES') as $t) {
     $pdo->exec('DROP TABLE `' . array_values($t)[0] . '`');
 }
 $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
-foreach (array_filter(array_map('trim', explode(";\n", (string) file_get_contents(dirname(__DIR__) . '/migrations/001_init.sql')))) as $sql) {
+foreach (array_merge(...array_map(fn ($f) => array_filter(array_map('trim', explode(";\n", (string) file_get_contents($f)))), glob(dirname(__DIR__) . '/migrations/*.sql'))) as $sql) {
     $sql = trim(preg_replace('/^(--[^\n]*\n)+/m', '', $sql . "\n") ?? '');
     if ($sql !== '') {
         $pdo->exec($sql);
@@ -308,6 +308,21 @@ test('exportar e excluir conta', function () use ($app) {
     eq($app->db->one('SELECT COUNT(*) AS n FROM categories WHERE user_id = ?', [$u])['n'], 0, 'categorias apagadas');
     eq($app->db->one('SELECT COUNT(*) AS n FROM audit_log WHERE user_id = ?', [$u])['n'], 0, 'auditoria anonimizada');
     eq($app->db->one('SELECT id FROM users WHERE email = ?', [$email]), null, 'usuário apagado');
+});
+
+test('convite: a pessoa escolhe a própria senha, uma vez só', function () use ($app) {
+    Clock::freeze('2026-12-01 09:00');
+    $email = 'conv-' . bin2hex(random_bytes(3)) . '@teste.com';
+    $tok = $app->users->invite($email);
+    $h = ['content-type' => 'application/json', 'origin' => 'https://finance.test'];
+    eq($app->handle('POST', '/api/auth/accept-invite', [], json_encode(['token' => $tok, 'password' => 'curta']), $h, [], '2.2.2.2')['status'], 422, 'senha fraca recusada');
+    $r = $app->handle('POST', '/api/auth/accept-invite', [], json_encode(['token' => $tok, 'password' => 'senha-forte-123', 'name' => 'Gabriel']), $h, [], '2.2.2.2');
+    eq($r['status'], 201, 'convite aceito e já entra');
+    ok(str_contains($r['cookies'][0], 'HttpOnly'), 'sessão criada');
+    eq($app->handle('POST', '/api/auth/accept-invite', [], json_encode(['token' => $tok, 'password' => 'outra-senha-123']), $h, [], '2.2.2.2')['status'], 410, 'segundo uso recusado');
+    $tok2 = $app->users->invite('outro@teste.com');
+    Clock::freeze('2026-12-02 09:01');
+    eq($app->handle('POST', '/api/auth/accept-invite', [], json_encode(['token' => $tok2, 'password' => 'senha-forte-123']), $h, [], '2.2.2.2')['status'], 410, 'expira em 24h');
 });
 
 test('auditoria nunca guarda valores nem textos', function () use ($app) {

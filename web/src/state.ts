@@ -62,6 +62,13 @@ export async function login(email: string, password: string) {
   await Promise.all([loadLists(), refresh()]);
 }
 
+export async function acceptInvite(token: string, password: string, name: string) {
+  const r = await api<{ user: User; csrf_token: string }>('POST', '/auth/accept-invite', { token, password, name: name || null, device: navigator.userAgent.includes('iPhone') ? 'iPhone' : navigator.platform });
+  setCsrf(r.csrf_token);
+  user.value = r.user;
+  await Promise.all([loadLists(), refresh()]);
+}
+
 export async function logout(all = false) {
   try { await api('POST', all ? '/auth/logout-all' : '/auth/logout'); } catch { /* session may already be gone */ }
   await queue.clear().catch(() => undefined);

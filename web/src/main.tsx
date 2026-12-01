@@ -4,7 +4,7 @@ import './styles.css';
 import { accounts, boot, onboarding, privateMode, toast, useSignalsAll, user } from './store';
 import { Lancar } from './screens/lancar';
 import { Analises, Inicio } from './screens/home';
-import { Ajustes, Aprender, Cartoes, Categorias, Excluir, Instalar, Lancamento, Lancamentos, Login, Orcamento, Principio, Sessoes } from './screens/other';
+import { Ajustes, Aprender, Cartoes, Convite, Categorias, Excluir, Instalar, Lancamento, Lancamentos, Login, Orcamento, Principio, Sessoes } from './screens/other';
 
 function useRoute() {
   const [hash, setHash] = useState(location.hash || '#/inicio');
@@ -22,7 +22,7 @@ function App() {
   const { parts, params } = useRoute();
   useEffect(() => { boot(); }, []);
   if (user.value === undefined) return <main class="center"><img src="/icons/simbolo-azul.svg" alt="Carregando" style={{ height: '64px', alignSelf: 'center' }} /></main>;
-  if (user.value === null) return <Login />;
+  if (user.value === null) return parts[0] === 'convite' && params.get('t') ? <Convite token={params.get('t')!} /> : <Login />;
   const [a, b] = parts;
   let screen;
   if (onboarding.value === null) onboarding.value = !localStorage.getItem('e8f_onboarded') && accounts.value.length === 0;
